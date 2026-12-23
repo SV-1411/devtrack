@@ -92,10 +92,9 @@ function nextUserId(): string {
 
 function makeScopedRequest(
   accountId?: string,
-  type = "weekly_summary",
   headers: Record<string, string> = {}
 ): Request {
-  const params = new URLSearchParams({ type });
+  const params = new URLSearchParams();
   if (accountId !== undefined) params.set("accountId", accountId);
   return new Request(`http://localhost/api/personality?${params.toString()}`, {
     headers: { cookie: "next-auth.session-token=tok", ...headers },
@@ -225,9 +224,7 @@ describe("GET /api/personality — account and org scoping", () => {
         expect.any(Number)
       );
       expect(
-        new URL(mocks.metrics.mock.calls[0]?.[0].url).searchParams.get(
-          "accountId"
-        )
+        new URL(mocks.metrics.mock.calls[0]?.[0].url).searchParams.get("accountId")
       ).toBe(scope);
     }
   });
@@ -243,7 +240,7 @@ describe("GET /api/personality — account and org scoping", () => {
 
     const { GET } = await import("@/app/api/personality/route");
     const res = await GET(
-      makeScopedRequest("combined", "weekly_summary", {
+      makeScopedRequest("combined", {
         cookie: "next-auth.session-token=tok; devtrack-locale=hi",
       })
     );
@@ -251,7 +248,7 @@ describe("GET /api/personality — account and org scoping", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.data.locale).toBe("hi");
-    expect(body.data.aiSummary).toBeNull();
+    expect(body.data.source).toBe("fallback");
     expect(mocks.cacheGet).toHaveBeenCalledWith(
       expect.stringContaining("locale=hi")
     );
@@ -262,11 +259,14 @@ describe("GET /api/personality — account and org scoping", () => {
     mocks.resolveAppUser.mockResolvedValue({ id: userId });
     const { select, upsert } = setupSupabaseMock();
     const cachedPayload = {
-      insights: [],
-      trend: { direction: "up", percentage: 22 },
-      aiSummary: "Org cached summary",
+      archetype: "The Test Builder",
+      tagline: "Scoped report",
+      description: "Org scoped cache",
+      strengths: [],
+      funFact: "Test",
+      source: "fallback",
       locale: "en",
-      generatedAt: "2026-10-01T00:00:00.000Z",
+      timeZone: "UTC",
     };
     mocks.cacheGet.mockResolvedValueOnce(cachedPayload);
 
@@ -284,11 +284,14 @@ describe("GET /api/personality — account and org scoping", () => {
 
   it("treats explicit primary githubId (even with surrounding whitespace) as sharing the primary Supabase row", async () => {
     const cachedPrimary = {
-      insights: [],
-      trend: { direction: "up", percentage: 7 },
-      aiSummary: "Primary row summary",
+      archetype: "Primary",
+      tagline: "Primary report",
+      description: "Cached primary report",
+      strengths: [],
+      funFact: "Test",
+      source: "fallback",
       locale: "en",
-      generatedAt: "2026-10-01T00:00:00.000Z",
+      timeZone: "UTC",
     };
     setupSupabaseMock(cachedPrimary);
 
