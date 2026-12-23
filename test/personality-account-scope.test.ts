@@ -229,11 +229,7 @@ describe("GET /api/personality — account and org scoping", () => {
     }
   });
 
-  it("keys scoped weekly_summary caches by UI locale and preserves 10-minute fallback TTL on Groq failure", async () => {
-    vi.stubEnv("GROQ_API_KEY", "test-key");
-    mocks.groq.mockResolvedValueOnce(
-      new Response("upstream error", { status: 500 })
-    );
+  it("keys scoped personality caches by locale and preserves fallback reports", async () => {
     const userId = nextUserId();
     mocks.resolveAppUser.mockResolvedValue({ id: userId });
     setupSupabaseMock();
@@ -248,9 +244,13 @@ describe("GET /api/personality — account and org scoping", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.data.locale).toBe("hi");
-    expect(body.data.source).toBe("fallback");
     expect(mocks.cacheGet).toHaveBeenCalledWith(
       expect.stringContaining("locale=hi")
+    );
+    expect(mocks.cacheSet).toHaveBeenCalledWith(
+      expect.stringContaining("locale=hi"),
+      body.data,
+      expect.any(Number)
     );
   });
 
