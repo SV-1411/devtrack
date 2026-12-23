@@ -149,15 +149,6 @@ export async function GET(request: Request) {
         ? targetAccountId
         : null;
 
-  const scopedCacheKey = scopedAccountId
-    ? metricsCacheKey(userId, "insights", {
-        type: "personality",
-        accountId: scopedAccountId,
-        locale,
-        timeZone: searchParams.get("timezone") ?? "",
-      })
-    : null;
-
   // "Night Owl" / "Early Bird" are decided by the hour each commit was made,
   // so the hours have to be read on the developer's clock, not the server's.
   // Same precedence as the streak: a saved non-UTC preference wins, then the
@@ -178,6 +169,15 @@ export async function GET(request: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid timezone" }, { status: 400 });
   }
+
+  const scopedCacheKey = scopedAccountId
+    ? metricsCacheKey(userId, "insights", {
+        type: "personality",
+        accountId: scopedAccountId,
+        locale,
+        timeZone,
+      })
+    : null;
 
   // Check the cache before touching the rate-limit counter so repeated
   // reads of an already-generated report never consume quota.
