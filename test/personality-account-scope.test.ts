@@ -254,7 +254,7 @@ describe("GET /api/personality — account and org scoping", () => {
     );
   });
 
-  it("returns cached scoped insight on hit without calling metrics or touching Supabase", async () => {
+  it("returns cached scoped insight without loading metrics or reading the primary row", async () => {
     const userId = nextUserId();
     mocks.resolveAppUser.mockResolvedValue({ id: userId });
     const { select, upsert } = setupSupabaseMock();
