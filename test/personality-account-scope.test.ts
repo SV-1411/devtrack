@@ -31,13 +31,31 @@ vi.mock("@/lib/ai-prompts", () => ({
     .fn()
     .mockReturnValue({ system: "system", data: "data" }),
 }));
-vi.mock("@/lib/personality-analysis", () => ({
-  computePersonalityDimensions: vi.fn().mockReturnValue({ workingStyle: "Night Owl", commitPattern: "Steady", collaborationStyle: "Collaborative", perfectionismScore: 50, nightCommitPct: 50, morningCommitPct: 20 }),
-  buildFallbackReport: vi.fn().mockResolvedValue({ archetype: "Test", tagline: "Test", description: "Test", strengths: [], funFact: "Test", source: "fallback" }),
-  hasEnoughActivityForPersonality: vi.fn().mockReturnValue(true),
-  MIN_PERSONALITY_ACTIVE_DAYS: 1,
-  MIN_PERSONALITY_COMMITS: 1,
-}));
+vi.mock("@/lib/personality-analysis", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/personality-analysis")>(
+    "@/lib/personality-analysis"
+  );
+  return {
+    ...actual,
+    computePersonalityDimensions: vi.fn().mockReturnValue({
+      workingStyle: "Night Owl",
+      commitPattern: "Steady",
+      collaborationStyle: "Collaborative",
+      perfectionismScore: 50,
+      nightCommitPct: 50,
+      morningCommitPct: 20,
+    }),
+    buildFallbackReport: vi.fn().mockResolvedValue({
+      archetype: "Test",
+      tagline: "Test",
+      description: "Test",
+      strengths: [],
+      funFact: "Test",
+      source: "fallback",
+    }),
+    hasEnoughActivityForPersonality: vi.fn().mockReturnValue(true),
+  };
+});
 vi.mock("@/lib/ai-quota", () => ({
   checkAiQuota: vi.fn().mockResolvedValue(null),
   refundAiQuota: vi.fn(),
