@@ -304,6 +304,27 @@ describe("GET /api/personality — account and org scoping", () => {
     expect(mocks.getAccountToken).not.toHaveBeenCalled();
   });
 
+  it("propagates upstream 400 and 401 statuses from the metric loader", async () => {
+    setupSupabaseMock();
+    const { InsightMetricsUnavailableError } =
+      await import("@/lib/insight-metrics");
+    mocks.metrics
+      .mockRejectedValueOnce(
+        new InsightMetricsUnavailableError(
+          Response.json({ error: "Invalid organization" }, { status: 400 })
+        )
+      )
+      .mockRejectedValueOnce(
+        new InsightMetricsUnavailableError(
+          Response.json({ error: "Unauthorized" }, { status: 401 })
+        )
+      );
+
+    const { GET } = await import("@/app/api/personality/route");
+    expect((await GET(makeScopedRequest("combined"))).status).toBe(400);
+    expect((await GET(makeScopedRequest("combined"))).status).toBe(401);
+  });
+
   it("propagates 429 + Retry-After and 404 when upstream insight metrics fail", async () => {
     setupSupabaseMock();
     const { InsightMetricsUnavailableError } =
