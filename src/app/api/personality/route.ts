@@ -129,7 +129,7 @@ export async function GET(request: Request) {
   }
 
   const targetAccountId = parsedAccount.accountId?.trim() || null;
-  if (targetAccountId && /[\\s/?#]/.test(targetAccountId)) {
+  if (targetAccountId && /[\s/?#]/.test(targetAccountId)) {
     return invalidAccountParamResponse();
   }
 
