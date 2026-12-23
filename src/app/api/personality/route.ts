@@ -154,6 +154,7 @@ export async function GET(request: Request) {
         type: "personality",
         accountId: scopedAccountId,
         locale,
+        timeZone: searchParams.get("timezone") ?? "",
       })
     : null;
 
@@ -182,7 +183,15 @@ export async function GET(request: Request) {
   // reads of an already-generated report never consume quota.
   if (scopedCacheKey && !forceRefresh) {
     const cachedScoped = await cacheGet<unknown>(scopedCacheKey);
-    if (cachedScoped) {
+    const cachedContent =
+      cachedScoped && typeof cachedScoped === "object" && !Array.isArray(cachedScoped)
+        ? (cachedScoped as { locale?: unknown; timeZone?: unknown })
+        : null;
+    if (
+      cachedScoped &&
+      (typeof cachedContent?.locale !== "string" || cachedContent.locale === locale) &&
+      (typeof cachedContent?.timeZone !== "string" || cachedContent.timeZone === timeZone)
+    ) {
       return NextResponse.json({ data: cachedScoped, cached: true });
     }
   } else if (!scopedCacheKey && !forceRefresh) {
